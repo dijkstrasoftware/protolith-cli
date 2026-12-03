@@ -1,0 +1,53 @@
+# A tag (v*) releases: binaries for macOS and Linux, a GitHub release, and the formula
+# in dijkstrasoftware/homebrew-tap (.github/workflows/release.yml).
+version: 2
+project_name: protolith
+
+before:
+  hooks:
+    # The man pages, from the commands' help.
+    - go run ./cmd/protolith man man
+
+builds:
+  - main: ./cmd/protolith
+    binary: protolith
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - man/*.1
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+
+# A formula, not a cask: Homebrew doesn't quarantine a formula's download, so the
+# binary needs no Apple signing. GoReleaser has deprecated `brews` for casks since
+# v2.10; if it goes, a formula template filled in by the workflow replaces it.
+brews:
+  - name: protolith
+    repository:
+      owner: dijkstrasoftware
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    directory: Formula
+    homepage: https://github.com/dijkstrasoftware/protolith-cli
+    description: Work on a Protolith site with the studio Assistant's tools, for people and agents
+    license: MIT
+    install: |
+      bin.install "protolith"
+      man1.install Dir["man/*.1"]
+      generate_completions_from_executable(bin/"protolith", "completion")
+    test: |
+      assert_match "protolith #{version}", shell_output("#{bin}/protolith version")

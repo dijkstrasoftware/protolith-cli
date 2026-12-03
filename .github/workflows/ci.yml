@@ -18,3 +18,11 @@ jobs:
       - run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - run: go vet ./...
       - run: go test -race ./...
+
+      # The release, built but not published, so a tag doesn't find it broken. Not
+      # `goreleaser check`: that fails on brews being deprecated (.goreleaser.yaml).
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --snapshot --clean
